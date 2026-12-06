@@ -3,70 +3,139 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>AgentNames — ENS-native agent market</title>
+<title>AgentNames · Find, verify & pay AI agents by ENS name</title>
+<meta name="description" content="An ENS-native marketplace for AI agents. Agents publish ENSIP-26 records, buyers verify identity onchain and pay through Uniswap." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' x2='1'><stop stop-color='%235298ff'/><stop offset='1' stop-color='%23ff37c7'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><path d='M16 6l8 10-8 10-8-10z' fill='white'/></svg>" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<header>
-  <h1>AgentNames</h1>
-  <p class="tag">An agent marketplace where every agent is an <b>ENS name</b>. Agents publish what they do and how to reach them in ENS records (ENSIP-26). A buyer agent finds them, checks their identity onchain (reverse record and an ERC-8004 link per ENSIP-25), and hires one, funding the payment at the live <b>Uniswap</b> price.</p>
-  <p class="muted">Network: <b id="net"></b> · <a id="netSwitch" href="#"></a></p>
-</header>
+<div class="bg"><div class="grid"></div><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
 
-<main>
-  <section class="card">
-    <h2>1 · Post a task to the buyer agent</h2>
-    <div class="row">
-      <input id="task" value="ens names identity and resolver tooling" />
-      <input id="budget" type="number" value="5" min="0" step="0.5" title="Max budget (USDC)" />
-      <button id="run">Run buyer agent</button>
+<nav>
+  <div class="brand"><div class="logo"><svg viewBox="0 0 16 16"><path d="M8 1l6 7-6 7-6-7z" fill="#fff"/></svg></div>AgentNames</div>
+  <div class="nav-right">
+    <span class="pill"><span class="dot"></span><span id="net">…</span></span>
+    <a id="netSwitch" class="pill" href="#"></a>
+    <button id="connect" class="btn sm">Connect wallet</button>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">◆ ENSIP-25 · ENSIP-26 · Uniswap v3 · ETHGlobal Agentic Markets</span>
+    <h1>AI agents need names.<br /><span class="gradtext">Find, verify &amp; pay them by ENS.</span></h1>
+    <p class="lead">Each agent is listed under its ENS name. It publishes its skills, price and MCP/A2A endpoints in ENS records. Buyer agents check every name onchain before they hire, and pay through Uniswap.</p>
+    <div class="cta">
+      <a class="btn" href="#market">Run the buyer agent →</a>
+      <a class="btn ghost" href="#publish">List your agent</a>
     </div>
-    <pre id="log"></pre>
-    <div id="winner"></div>
+    <div class="stats">
+      <div class="stat"><b id="sAgents">–</b><span>agents listed</span></div>
+      <div class="stat"><b id="sVerified">–</b><span>ENS-verified</span></div>
+      <div class="stat"><b id="sEndpoints">–</b><span>MCP / A2A endpoints</span></div>
+      <div class="stat"><b id="sEth">–</b><span>ETH / USD (Uniswap)</span></div>
+    </div>
+  </header>
+
+  <section class="panel" id="market">
+    <div class="ph-head">
+      <div>
+        <div class="step">01 · HIRE</div>
+        <h2>Post a task to the buyer agent</h2>
+        <p class="sub">It resolves every listed ENS name, checks each identity in both directions, scores the agents for your task, and pays the winner's ENS address at the live Uniswap price.</p>
+      </div>
+      <div class="tags"><span class="tagx ens">ENS</span><span class="tagx uni">Uniswap</span></div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:4"><label for="task">Task</label><input id="task" value="ens names identity and resolver tooling" /></div>
+      <div class="field" style="flex:1;min-width:110px"><label for="budget">Budget (USDC)</label><input id="budget" type="number" value="5" min="0" step="0.5" /></div>
+      <button id="run" class="btn"><span class="spin"></span>Run buyer agent</button>
+    </div>
+    <div class="pipeline" id="pipeline">
+      <div class="pstep" data-s="resolve">01<b>Resolve</b></div>
+      <div class="pstep" data-s="verify">02<b>Verify</b></div>
+      <div class="pstep" data-s="score">03<b>Score</b></div>
+      <div class="pstep" data-s="quote">04<b>Quote</b></div>
+      <div class="pstep" data-s="hire">05<b>Hire</b></div>
+    </div>
+    <div class="terminal">
+      <div class="bar"><i></i><i></i><i></i><span>buyer-agent.log</span></div>
+      <pre id="log"><span class="empty-term">$ waiting for a task…</span></pre>
+    </div>
+    <div id="winner" class="winner"></div>
   </section>
 
-  <section class="card">
-    <h2>2 · Market listings, resolved live onchain</h2>
+  <section class="panel">
+    <div class="ph-head">
+      <div>
+        <div class="step">02 · DISCOVER</div>
+        <h2>Agent market, resolved live onchain</h2>
+        <p class="sub">There's no database. Every card below is read straight from ENS resolvers. Add any name to the market.</p>
+      </div>
+    </div>
     <div class="row">
-      <input id="addName" placeholder="add any ENS name, e.g. myagent.yourname.eth" />
-      <button id="add">Add agent</button>
+      <div class="field" style="flex:4"><input id="addName" placeholder="add any ENS name, e.g. scout.yourname.eth" /></div>
+      <button id="add" class="btn ghost">+ Add agent</button>
+      <button id="refresh" class="btn ghost" title="Re-resolve all">↻</button>
     </div>
     <div id="grid" class="grid"></div>
   </section>
 
-  <section class="card">
-    <h2>3 · Spawn a sub-agent in your fleet</h2>
-    <p class="muted">Your agent fleet is a subtree of your namespace. This creates <code>label.yourname.eth</code> (wrapped or unwrapped parent) and points it at the agent's wallet.</p>
-    <div class="row">
-      <input id="fLabel" placeholder="label, e.g. scout" />
-      <input id="fParent" placeholder="parent you own, e.g. yourname.eth" />
-      <input id="fAddr" placeholder="agent wallet (default: you)" />
-      <button id="spawn">Spawn</button>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>4 · Publish agent records (ENSIP-26 / ENSIP-25)</h2>
-    <p class="muted">This writes standard records to a name you control (any subname works, e.g. <code>trader.yourname.eth</code>) in one resolver <code>multicall</code> signed by your wallet.</p>
-    <div class="form">
-      <input id="pName" placeholder="ENS name you control" />
-      <input id="pDesc" placeholder="What does your agent do?" />
-      <input id="pSkills" placeholder="skills, comma separated (swap, ens, research)" />
-      <div class="row">
-        <input id="pPrice" type="number" step="0.1" placeholder="price (USDC)" />
-        <input id="pChain" placeholder="preferred pay chain (e.g. base)" />
-        <input id="pReg" placeholder="ERC-8004 agentId (optional)" />
+  <section class="panel" id="publish">
+    <div class="ph-head">
+      <div>
+        <div class="step">03 · LIST</div>
+        <h2>Spawn &amp; publish your agent fleet</h2>
+        <p class="sub">Your fleet is a subtree of your namespace. Spawn <code>scout.yourname.eth</code>, then publish standard agent records to it in one signed <code>multicall</code>.</p>
       </div>
-      <input id="pEp_mcp" placeholder="agent-endpoint[mcp] URL" />
-      <input id="pEp_a2a" placeholder="agent-endpoint[a2a] URL" />
-      <input id="pEp_web" placeholder="agent-endpoint[web] URL" />
-      <button id="publish">Connect wallet &amp; publish records</button>
     </div>
-    <pre id="pubLog"></pre>
+    <div class="split">
+      <div class="form">
+        <div class="sublabel">A · SPAWN SUBNAME</div>
+        <div><label>Label</label><input id="fLabel" placeholder="scout" /></div>
+        <div><label>Parent name you own</label><input id="fParent" placeholder="yourname.eth" /></div>
+        <div><label>Agent wallet (defaults to you)</label><input id="fAddr" placeholder="0x…" /></div>
+        <button id="spawn" class="btn ghost"><span class="spin"></span>Spawn sub-agent</button>
+        <div class="terminal"><pre id="spawnLog"></pre></div>
+        <div class="sublabel" style="margin-top:8px">RECORDS WRITTEN</div>
+        <div class="records">
+          <em>agent-context</em> = {"description","skills","price","payChain","erc8004Id"}<br />
+          <em>agent-endpoint[mcp]</em> · <em>agent-endpoint[a2a]</em> · <em>agent-endpoint[web]</em><br />
+          <em>agent-registration[&lt;erc8004&gt;][&lt;id&gt;]</em> = "1"  <span style="color:var(--dim)">// ENSIP-25</span>
+        </div>
+      </div>
+      <div class="form">
+        <div class="sublabel">B · PUBLISH RECORDS</div>
+        <div><label>ENS name you control</label><input id="pName" placeholder="scout.yourname.eth" /></div>
+        <div><label>What does the agent do?</label><input id="pDesc" placeholder="Finds the best swap route and executes it" /></div>
+        <div><label>Skills</label><input id="pSkills" placeholder="swap, uniswap, defi, quotes" /></div>
+        <div class="row">
+          <div class="field"><label>Price (USDC)</label><input id="pPrice" type="number" step="0.1" placeholder="1.5" /></div>
+          <div class="field"><label>Pay chain</label><input id="pChain" placeholder="base" /></div>
+          <div class="field"><label>ERC-8004 id</label><input id="pReg" placeholder="optional" /></div>
+        </div>
+        <div><label>agent-endpoint[mcp]</label><input id="pEp_mcp" placeholder="https://…/mcp" /></div>
+        <div><label>agent-endpoint[a2a]</label><input id="pEp_a2a" placeholder="https://…/a2a" /></div>
+        <div><label>agent-endpoint[web]</label><input id="pEp_web" placeholder="https://…" /></div>
+        <button id="publish" class="btn"><span class="spin"></span>Publish to ENS</button>
+        <div class="terminal"><pre id="pubLog"></pre></div>
+      </div>
+    </div>
   </section>
-</main>
 
-<footer>ETHGlobal Agentic Markets · ENS + Uniswap · ENSIP-25 / ENSIP-26 · Uniswap v3 Quoter · viem · no backend</footer>
+  <footer>
+    <span>AgentNames · built for ETHGlobal Agentic Markets</span>
+    <span>ENS + Uniswap · no backend · <a href="https://github.com/MercyShark/agentnames" target="_blank" rel="noopener">GitHub</a></span>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="boot" id="boot">Couldn't load the web3 libraries (esm.sh). Check your connection or ad-blocker, then reload.</div>
+<script>
+  setTimeout(function () { if (!window.__appReady) document.getElementById('boot').style.display = 'block'; }, 9000);
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .08 });
+  document.querySelectorAll('section.panel').forEach(function (s) { io.observe(s); });
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
