@@ -10,6 +10,7 @@ const rpcs = chain.id === 1
   ? ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com', 'https://cloudflare-eth.com']
   : ['https://ethereum-sepolia-rpc.publicnode.com', 'https://rpc.sepolia.org'];
 const client = createPublicClient({ chain, transport: fallback(rpcs.map(u => http(u))) });
+const mainnetClient = chain.id === 1 ? client : createPublicClient({ chain: mainnet, transport: fallback(['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com'].map(u => http(u))) });
 
 const DEFAULT = chain.id === 1 ? 'vitalik.eth,nick.eth,brantly.eth,gregskril.eth,ens.eth' : '';
 const stored = (() => { try { return localStorage.getItem('agents:' + chain.id); } catch { return null; } })();
@@ -64,8 +65,9 @@ $('run').onclick = async () => {
   $('run').disabled = true; $('log').textContent = ''; $('winner').innerHTML = '';
   const log = line => { $('log').textContent += line + '\n'; };
   try {
-    const { winner } = await runBuyer(client, normalize, names, $('task').value, Number($('budget').value) || 0, log);
-    if (winner) $('winner').innerHTML = card(winner, true);
+    const { winner, plan } = await runBuyer(client, normalize, names, $('task').value, Number($('budget').value) || 0, log, mainnetClient);
+    const swap = plan?.funding?.swapUrl;
+    if (winner) $('winner').innerHTML = card(winner, true) + (swap ? `<p><a target="_blank" rel="noopener" href="${esc(swap)}">🦄 Fund this payment on Uniswap: ${esc(plan.funding.swap)} →</a></p>` : '');
   } catch (e) { log('Error: ' + e.message); }
   finally { $('run').disabled = false; }
 };

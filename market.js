@@ -70,8 +70,37 @@ export function scoreAgent(a, task, budget) {
   return { score, reasons };
 }
 
+// ---- Uniswap: the buyer funds the payment by swapping ETH -> USDC at the live pool price ----
+const QUOTER_V2 = '0x61fFE014bA17989E743c5F6cB21bF9697530B21e'; // Uniswap v3 QuoterV2, Ethereum mainnet
+const WETH = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2';
+const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+const quoterAbi = [{
+  name: 'quoteExactOutputSingle', type: 'function', stateMutability: 'nonpayable',
+  inputs: [{ name: 'params', type: 'tuple', components: [
+    { name: 'tokenIn', type: 'address' }, { name: 'tokenOut', type: 'address' }, { name: 'amount', type: 'uint256' },
+    { name: 'fee', type: 'uint24' }, { name: 'sqrtPriceLimitX96', type: 'uint160' }] }],
+  outputs: [{ name: 'amountIn', type: 'uint256' }, { name: 'sqrtPriceX96After', type: 'uint160' },
+    { name: 'initializedTicksCrossed', type: 'uint32' }, { name: 'gasEstimate', type: 'uint256' }],
+}];
+
+/** Ask Uniswap how much ETH buys exactly `usdc` USDC. Tries the 0.05% and 0.3% pools and keeps the cheaper one. */
+export async function quoteEthForUsdc(mainnetClient, usdc) {
+  const amount = BigInt(Math.round(usdc * 1e6));
+  const tries = await Promise.all([500, 3000].map(fee =>
+    mainnetClient.simulateContract({ address: QUOTER_V2, abi: quoterAbi, functionName: 'quoteExactOutputSingle',
+      args: [{ tokenIn: WETH, tokenOut: USDC, amount, fee, sqrtPriceLimitX96: 0n }] })
+      .then(r => ({ fee, wei: r.result[0], gas: r.result[3] }), () => null)));
+  const best = tries.filter(Boolean).sort((a, b) => (a.wei < b.wei ? -1 : 1))[0];
+  if (!best) throw new Error('Uniswap quote unavailable');
+  const eth = Number(best.wei) / 1e18;
+  return {
+    eth, feeTier: best.fee / 10000 + '%', gasEstimate: best.gas.toString(),
+    swapUrl: `https://app.uniswap.org/swap?chain=mainnet&inputCurrency=ETH&outputCurrency=${USDC}&value=${usdc}&field=output`,
+  };
+}
+
 /** Buyer agent: resolve every listing, score, pick the best verified agent, and output a hire plan. */
-export async function runBuyer(client, normalize, names, task, budget, log = console.log) {
+export async function runBuyer(client, normalize, names, task, budget, log = console.log, mainnetClient = client) {
   log(`🧠 Task: "${task}"  ·  budget ${budget} USDC`);
   log(`🔎 Resolving ${names.length} ENS listings onchain…`);
   const results = await Promise.all(names.map(n => resolveAgent(client, normalize, n).catch(e => ({ name: n, error: e.shortMessage || e.message }))));
@@ -90,6 +119,14 @@ export async function runBuyer(client, normalize, names, task, budget, log = con
     contact: winner.endpoints.mcp || winner.endpoints.a2a || winner.endpoints.web || '(no endpoint published)',
     proof: `${winner.name} → ${winner.address} → ${winner.primary}`,
   };
+  if (plan.amountUSDC > 0) {
+    log(`\n🦄 Asking Uniswap how much ETH buys ${plan.amountUSDC} USDC…`);
+    try {
+      const q = await quoteEthForUsdc(mainnetClient, plan.amountUSDC);
+      plan.funding = { via: 'Uniswap v3', swap: `${q.eth.toFixed(6)} ETH → ${plan.amountUSDC} USDC`, pool: q.feeTier, gasEstimate: q.gasEstimate, swapUrl: q.swapUrl };
+      log(`   ${plan.funding.swap} (pool ${q.feeTier})`);
+    } catch (e) { log('   Uniswap quote failed: ' + (e.shortMessage || e.message)); }
+  }
   log(`\n✅ Hiring ${winner.name}\n` + JSON.stringify(plan, null, 2));
   return { winner, ranked, plan };
 }
