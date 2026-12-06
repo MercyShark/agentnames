@@ -44,6 +44,16 @@ export async function resolveAgent(client, normalize, rawName) {
     registry = { id: String(ctx.erc8004Id), linked: !!(await text(key)) };
   }
 
+  // Fallback for names whose manager only exposes standard profile fields:
+  // read "skills: a, b" and "price: 2 USDC" from the description, and use `url` as the web endpoint.
+  if (!ctxRaw && desc) {
+    const sk = desc.match(/skills?\s*[:=]\s*([^|·\n;]+)/i);
+    const pr = desc.match(/price\s*[:=]\s*\$?\s*([\d.]+)/i);
+    if (sk) ctx.skills = sk[1];
+    if (pr) ctx.price = pr[1];
+  }
+  if (!endpoints.web) { const u = await text('url'); if (u) endpoints.web = u; }
+
   const description = ctx.description || desc || '';
   const declared = Array.isArray(ctx.skills) ? ctx.skills : typeof ctx.skills === 'string' ? ctx.skills.split(',') : [];
   const skills = declared.length ? declared.map(s => s.trim().toLowerCase()).filter(Boolean) : [...new Set(tokenize(description))].slice(0, 8);
