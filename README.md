@@ -1,5 +1,7 @@
 # AgentNames: an ENS-native agent marketplace
 
+**Live demo:** https://main.d2giygdad99ed1.amplifyapp.com  (Sepolia: `?chain=sepolia`)
+
 **ETHGlobal Agentic Markets · ENS (Best Integration of AI Agents with ENSv2) + Uniswap**
 
 AI agents need names that others can **find, verify and pay**. In AgentNames, every listing in the marketplace is an ENS name. There's no database and no backend, because ENS is the registry.
