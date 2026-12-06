@@ -230,6 +230,18 @@ $('publish').onclick = async () => {
     }
     if (ctx.erc8004Id) records.push([`agent-registration[${ERC8004_MAINNET}][${ctx.erc8004Id}]`, '1']);
 
+    // Some resolvers (wildcard / ENSv2 / offchain) don't expose setText. Detect that and hand over
+    // the exact records to paste into the official ENS manager instead of sending a doomed tx.
+    const supportsText = await client.readContract({ address: resolver, abi: parseAbi(['function supportsInterface(bytes4) view returns (bool)']), functionName: 'supportsInterface', args: ['0x59d1d43c'] }).catch(() => false);
+    if (!supportsText) {
+      log(`ℹ ${name}'s resolver (${short(resolver)}) doesn't support setText from here.`);
+      log(`Open https://app.ens.domains/${name} → Records → Edit → add these Text records:`);
+      records.forEach(([k, v]) => log(`  ${k}\n  ${v}\n`));
+      toast('Copy these records into the ENS app', '');
+      if (!names.includes(name)) { names.unshift(name); save(); renderGrid(); }
+      return;
+    }
+
     const node = namehash(name);
     const calls = records.map(([k, v]) => encodeFunctionData({ abi: resolverAbi, functionName: 'setText', args: [node, k, v] }));
     log(`→ ${name} · resolver ${short(resolver)} · signer ${short(account)}`);
